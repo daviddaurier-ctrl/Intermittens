@@ -3,7 +3,11 @@ import { createId } from '$lib/server/storage';
 
 /** True when the text is an author-rights assignment (cession de droits d'auteur), not a payslip. */
 export function isAuthorRightsContract(text: string) {
-	if (!/CONTRAT\s+DE\s+(R[ÉE]ALISATION[^\n]{0,80})?CESSION\s+DE\s+DROITS|CESSION\s+DE\s+DROITS\s+D.?AUTEUR|AVENANT[^\n]{0,40}CESSION\s+DE\s+DROITS/i.test(text)) {
+	if (
+		!/CONTRAT\s+DE\s+(R[ÉE]ALISATION[^\n]{0,80})?CESSION\s+DES?\s+DROITS|CESSION\s+DES?\s+DROITS\s+D.?AUTEUR|AVENANT[^\n]{0,40}CESSION\s+DES?\s+DROITS|CONTRAT\s+D.?\s?AUTEUR/i.test(
+			text
+		)
+	) {
 		return false;
 	}
 	// A payslip or an AEM in the same file is a salary document, never an author contract.

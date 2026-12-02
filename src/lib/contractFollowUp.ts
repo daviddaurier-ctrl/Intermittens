@@ -16,8 +16,15 @@ export type SalaryFollowUp = {
 /** Salary promised by the cession contract vs what the payslips of the project show. */
 export function salaryFollowUp(data: AppData, work: AuthorWork): SalaryFollowUp | undefined {
 	if (!work.projectId || (!work.promisedSalary && !work.promisedCachets)) return undefined;
+	// Only work actually paid counts: a contract backed by a payslip, an AEM or a Guso declaration.
+	// A signed contract alone (or an author contract) is a promise, not cachets already worked.
+	const paidKinds = new Set(['Fiche de paie', 'AEM', 'Déclaration Guso']);
 	const contracts = data.contracts.filter(
-		(contract) => contract.projectId === work.projectId && !/technicien/i.test(contract.employmentStatus)
+		(contract) =>
+			contract.projectId === work.projectId &&
+			!contract.authorOnly &&
+			!/technicien/i.test(contract.employmentStatus) &&
+			data.documents.some((document) => document.contractId === contract.id && paidKinds.has(document.kind))
 	);
 	const paidSalary = round2(contracts.reduce((total, contract) => total + contract.grossSalary, 0));
 	const paidCachets = contracts.reduce((total, contract) => total + (contract.cachets || 0), 0);
