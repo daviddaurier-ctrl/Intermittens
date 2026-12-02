@@ -1,3 +1,4 @@
+import { isAuthorRightsContract } from '$lib/server/authorContract';
 import { mkdir, readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -558,7 +559,7 @@ export function normalizeData(input: Partial<AppData>): AppData {
 	const defaults = createDefaultData();
 	const settings = { ...defaults.settings, ...(input.settings ?? {}) };
 
-	return estimateNetSalaries(retitleContracts(fixTechnicalStatuses({
+	return flagAuthorOnlyContracts(estimateNetSalaries(retitleContracts(fixTechnicalStatuses({
 		version: 1,
 		updatedAt: now(),
 		companies: Array.isArray(input.companies) ? input.companies.map(normalizeCompany) : [],
@@ -644,7 +645,7 @@ export function normalizeData(input: Partial<AppData>): AppData {
 						)
 					: {}
 		}
-	})));
+	}))));
 }
 
 async function writeJson(data: AppData) {
@@ -887,4 +888,23 @@ export async function cleanupUnusedDocumentFiles(data: AppData) {
 		deletedFiles,
 		deletedCount: deletedFiles.length
 	};
+}
+
+/**
+ * A contract holding only an author-rights assignment (cession de droits d'auteur) and no salary is
+ * not a working day: worked days come only from work contracts (réalisateur, monteur…) or payslips.
+ */
+function flagAuthorOnlyContracts(data: AppData): AppData {
+	for (const contract of data.contracts) {
+		const documents = data.documents.filter((document) => document.contractId === contract.id);
+		const noSalary = !contract.grossSalary && !contract.cachets && !contract.hours && !contract.netSalary;
+		contract.authorOnly =
+			noSalary &&
+			documents.length > 0 &&
+			documents.every(
+				(document) =>
+					document.kind === 'Contrat' && isAuthorRightsContract(document.extractedTextPreview ?? '')
+			);
+	}
+	return data;
 }

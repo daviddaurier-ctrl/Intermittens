@@ -102,6 +102,7 @@ export function routeAuthorContract(
 		status: 'Signé',
 		notes: 'Contrat de cession de droits d’auteur : pas de salaire (les droits sont dans l’onglet Droits d’auteur).',
 		documentIds: [],
+		authorOnly: true,
 		createdAt: now,
 		updatedAt: now
 	};

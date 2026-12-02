@@ -16,6 +16,7 @@
 		state.appData.contracts
 			.filter(
 				(c) =>
+					!c.authorOnly &&
 					c.startDate &&
 					(!outlook.periodStart || c.startDate >= outlook.periodStart) &&
 					(!outlook.anniversary || c.startDate <= outlook.anniversary)

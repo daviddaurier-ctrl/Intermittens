@@ -108,6 +108,7 @@
 
 		return appState.appData.contracts
 			.filter((contract) => {
+				if (contract.authorOnly) return false;
 				const start = parseDate(contract.startDate);
 				if (!start) return false;
 				const end = parseDate(contract.endDate) ?? start;

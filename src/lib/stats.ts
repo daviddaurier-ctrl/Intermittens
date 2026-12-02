@@ -39,6 +39,7 @@ export function cachetHoursMultiplier(contract: Pick<Contract, 'employmentStatus
 export function contractRecognizedHours(
 	contract: Pick<Contract, 'hours' | 'cachets' | 'employmentStatus'>
 ) {
+	if ((contract as { authorOnly?: boolean }).authorOnly) return 0;
 	return contract.hours > 0 ? contract.hours : contract.cachets * cachetHoursMultiplier(contract);
 }
 
@@ -193,6 +194,7 @@ export function calculateReference(data: AppData) {
 		: parseDate(data.settings.referenceStartDate);
 	const referenceEnd = activePeriod ? getPeriodEnd(activePeriod) : undefined;
 	const eligibleContracts = data.contracts.filter((contract) => {
+		if (contract.authorOnly) return false;
 		const start = parseDate(contract.startDate);
 		return (
 			start &&
@@ -320,6 +322,7 @@ export function buildMonthlyStats(data: AppData): MonthlyStats[] {
 	}
 
 	for (const contract of data.contracts) {
+		if (contract.authorOnly) continue;
 		if (!isDateInsidePeriod(contract.startDate, activePeriod)) continue;
 		const splits = splitContractAcrossMonths(contract);
 
@@ -389,6 +392,7 @@ export function buildMonthlyContractBreakdown(
 
 	return data.contracts
 		.flatMap((contract) => {
+			if (contract.authorOnly) return [];
 			if (!isDateInsidePeriod(contract.startDate, activePeriod)) return [];
 
 			const split = splitContractAcrossMonths(contract).find((item) => item.month === month);
@@ -504,6 +508,7 @@ export function buildTimelineMonths(data: AppData) {
 	}
 
 	for (const contract of data.contracts) {
+		if (contract.authorOnly) continue;
 		if (!isDateInsidePeriod(contract.startDate, activePeriod)) continue;
 		for (const split of splitContractAcrossMonths(contract)) {
 			if (isMonthInsidePeriod(split.month, activePeriod)) months.add(split.month);
@@ -554,6 +559,7 @@ export function buildHoursOutlook(data: AppData, today = new Date()): HoursOutlo
 	let workedHours = 0;
 	let plannedHours = 0;
 	for (const contract of data.contracts) {
+		if (contract.authorOnly) continue;
 		const contractStart = parseDate(contract.startDate);
 		if (!contractStart) continue;
 		if (start && contractStart < start) continue;

@@ -77,6 +77,8 @@ export type ContractFields = {
 	status: ContractStatus;
 	/** Date the documents were checked against the contract (shows a ✓); empty = not checked. */
 	verifiedAt?: string;
+	/** Only an author-rights contract (no work contract, no payslip): never counted as worked days. */
+	authorOnly?: boolean;
 	notes: string;
 };
 
