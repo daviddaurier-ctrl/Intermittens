@@ -1,5 +1,5 @@
 import { base } from '$app/paths';
-import { hasValidAccessCookie } from '$lib/server/access';
+import { hasValidAccessCookie, hasValidApiToken } from '$lib/server/access';
 import { json, redirect, type Handle } from '@sveltejs/kit';
 
 const PUBLIC_ROUTES = new Set(['/login', '/logout', '/setup-google/callback', '/confidentialite']);
@@ -13,7 +13,9 @@ function applySecurityHeaders(response: Response) {
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
-	event.locals.authenticated = hasValidAccessCookie(event.cookies);
+	event.locals.authenticated =
+		hasValidAccessCookie(event.cookies) ||
+		(event.url.pathname.startsWith(`${base}/api/`) && hasValidApiToken(event.request));
 
 	if (event.route.id && PUBLIC_ROUTES.has(event.route.id)) {
 		return applySecurityHeaders(await resolve(event));

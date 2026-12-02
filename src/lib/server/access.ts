@@ -69,3 +69,15 @@ export function forgetClient(cookies: Cookies, secure: boolean) {
 		secure
 	});
 }
+
+/**
+ * Optional machine access for the assistant: `Authorization: Bearer <INTERMIMI_API_TOKEN>`.
+ * Off unless the variable is set (at least 32 characters) in the hosting environment.
+ */
+export function hasValidApiToken(request: Request) {
+	const token = env.INTERMIMI_API_TOKEN?.trim();
+	if (!token || token.length < 32) return false;
+	const header = request.headers.get('authorization') ?? '';
+	const match = /^Bearer\s+(.+)$/i.exec(header);
+	return match ? safelyEqual(match[1].trim(), token) : false;
+}

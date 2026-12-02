@@ -305,6 +305,12 @@ function scoreContract(
 	if (fields.hours && closeNumber(contract.hours, fields.hours, 0.25)) score += 16;
 	if (fields.cachets && contract.cachets === fields.cachets) score += 10;
 
+	// Same employer alone is not enough: a producer hires the same director for several films
+	// (Wahoo · Les Enfants Terribles 2022 vs Wahoo · Pinocchio 2026). Without the same file, project,
+	// period, dates or amounts, the document belongs to a new contract.
+	const employerOnly = (employerRelationship === 'same' ? 55 : 0) + (companyId && contract.companyId === companyId ? 30 : 0);
+	if (score - employerOnly <= 0) return -1;
+
 	return score;
 }
 
