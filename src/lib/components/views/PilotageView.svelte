@@ -241,7 +241,7 @@
 						<ul>
 							{#each setAsideWork as item}
 								<li>
-									{item.cachets} cachet{item.cachets > 1 ? 's' : ''} avec {item.producer || 'le producteur'} pour <em>{item.title}</em>
+									{item.cachets} cachet{item.cachets > 1 ? 's' : ''} avec {item.producer || 'le producteur'} pour <em>{item.title}</em>{#if item.estimated} <small title="Le contrat ne donne qu'un montant : découpé en cachets de 250 €, promis jusqu'au bulletin">(promis, base 250 €/cachet)</small>{/if}
 									<button type="button" class="set-aside-toggle" onclick={() => toggleSetAside(item.id)}>Remettre</button>
 								</li>
 							{/each}

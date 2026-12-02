@@ -487,7 +487,7 @@
 						<li>
 							Il te reste <strong>{item.cachets} cachet{item.cachets > 1 ? 's' : ''}</strong>
 							(≈ {item.hours} h{item.salary ? `, ${formatCurrency(item.salary)} brut` : ''}) à faire avec
-							{item.producer || 'le producteur'} pour <em>{item.title}</em>
+							{item.producer || 'le producteur'} pour <em>{item.title}</em>{#if item.estimated} <small title="Le contrat ne donne qu'un montant : découpé en cachets de 250 €, promis jusqu'au bulletin">(promis, base 250 €/cachet)</small>{/if}
 							<button type="button" class="set-aside-toggle" title="Probablement déjà fait : mettre de côté" onclick={() => toggleSetAside(item.id)}>Mettre de côté</button>
 						</li>
 					{/each}

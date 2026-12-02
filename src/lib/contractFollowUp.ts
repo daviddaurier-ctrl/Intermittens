@@ -9,6 +9,8 @@ export type SalaryFollowUp = {
 	paidCachets: number;
 	remainingSalary: number;
 	remainingCachets: number;
+	/** True when the contract gives only a salary amount: cachets counted at 250 € each. */
+	cachetsEstimated: boolean;
 	contracts: number;
 	state: 'ok' | 'partial' | 'over' | 'unknown';
 };
@@ -29,7 +31,10 @@ export function salaryFollowUp(data: AppData, work: AuthorWork): SalaryFollowUp 
 	const paidSalary = round2(contracts.reduce((total, contract) => total + contract.grossSalary, 0));
 	const paidCachets = contracts.reduce((total, contract) => total + (contract.cachets || 0), 0);
 	const remainingSalary = round2(work.promisedSalary - paidSalary);
-	const remainingCachets = work.promisedCachets ? work.promisedCachets - paidCachets : 0;
+	// No cachet count in the contract: split the promised salary (author rights excluded) in 250 € days.
+	const cachetsEstimated = !work.promisedCachets && work.promisedSalary > 0;
+	const promisedCachets = work.promisedCachets || (cachetsEstimated ? Math.round(work.promisedSalary / 250) : 0);
+	const remainingCachets = promisedCachets ? promisedCachets - paidCachets : 0;
 	const state =
 		remainingSalary < -0.5 || remainingCachets < 0
 			? 'over'
@@ -38,11 +43,12 @@ export function salaryFollowUp(data: AppData, work: AuthorWork): SalaryFollowUp 
 				: 'partial';
 	return {
 		promisedSalary: work.promisedSalary,
-		promisedCachets: work.promisedCachets,
+		promisedCachets,
 		paidSalary,
 		paidCachets,
 		remainingSalary,
 		remainingCachets,
+		cachetsEstimated,
 		contracts: contracts.length,
 		state
 	};
@@ -63,6 +69,7 @@ export function remainingContractWork(data: AppData, setAside = false) {
 			title: work.title,
 			producer: work.producer,
 			cachets: followUp!.remainingCachets,
+			estimated: followUp!.cachetsEstimated,
 			hours: followUp!.remainingCachets * 12,
 			salary: Math.max(0, followUp!.remainingSalary)
 		}));
