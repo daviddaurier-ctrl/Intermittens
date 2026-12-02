@@ -898,13 +898,13 @@ function flagAuthorOnlyContracts(data: AppData): AppData {
 	for (const contract of data.contracts) {
 		const documents = data.documents.filter((document) => document.contractId === contract.id);
 		const noSalary = !contract.grossSalary && !contract.cachets && !contract.hours && !contract.netSalary;
+		// Pages split from the same contract may not repeat its heading: one author contract among
+		// contract pages, with no payslip, AEM or Guso declaration, is enough.
 		contract.authorOnly =
 			noSalary &&
 			documents.length > 0 &&
-			documents.every(
-				(document) =>
-					document.kind === 'Contrat' && isAuthorRightsContract(document.extractedTextPreview ?? '')
-			);
+			documents.every((document) => document.kind === 'Contrat') &&
+			documents.some((document) => isAuthorRightsContract(document.extractedTextPreview ?? ''));
 	}
 	return data;
 }
