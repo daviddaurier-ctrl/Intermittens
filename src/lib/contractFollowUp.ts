@@ -26,7 +26,8 @@ export function salaryFollowUp(data: AppData, work: AuthorWork): SalaryFollowUp 
 			contract.projectId === work.projectId &&
 			!contract.authorOnly &&
 			!/technicien/i.test(contract.employmentStatus) &&
-			data.documents.some((document) => document.contractId === contract.id && paidKinds.has(document.kind))
+			(contract.status === 'Payé' ||
+				data.documents.some((document) => document.contractId === contract.id && paidKinds.has(document.kind)))
 	);
 	const paidSalary = round2(contracts.reduce((total, contract) => total + contract.grossSalary, 0));
 	const paidCachets = contracts.reduce((total, contract) => total + (contract.cachets || 0), 0);
@@ -34,7 +35,11 @@ export function salaryFollowUp(data: AppData, work: AuthorWork): SalaryFollowUp 
 	// No cachet count in the contract: split the promised salary (author rights excluded) in 250 € days.
 	const cachetsEstimated = !work.promisedCachets && work.promisedSalary > 0;
 	const promisedCachets = work.promisedCachets || (cachetsEstimated ? Math.round(work.promisedSalary / 250) : 0);
-	const remainingCachets = promisedCachets ? promisedCachets - paidCachets : 0;
+	const remainingCachets = cachetsEstimated
+		? Math.max(0, Math.round(remainingSalary / 250))
+		: promisedCachets
+			? promisedCachets - paidCachets
+			: 0;
 	const state =
 		remainingSalary < -0.5 || remainingCachets < 0
 			? 'over'
@@ -62,6 +67,7 @@ export function workForProject(data: AppData, projectId: string) {
 export function remainingContractWork(data: AppData, setAside = false) {
 	return data.works
 		.filter((work) => Boolean(work.remainingSetAside) === setAside)
+		.filter((work) => !isPastProject(data, work.projectId))
 		.map((work) => ({ work, followUp: salaryFollowUp(data, work) }))
 		.filter(({ followUp }) => followUp && followUp.promisedCachets && followUp.remainingCachets > 0)
 		.map(({ work, followUp }) => ({
@@ -73,4 +79,17 @@ export function remainingContractWork(data: AppData, setAside = false) {
 			hours: followUp!.remainingCachets * 12,
 			salary: Math.max(0, followUp!.remainingSalary)
 		}));
+}
+
+/** A project whose last contract started more than a year ago is over: nothing left "à faire". */
+function isPastProject(data: AppData, projectId: string) {
+	const dates = data.contracts
+		.filter((contract) => contract.projectId === projectId && contract.startDate)
+		.map((contract) => contract.startDate)
+		.sort();
+	const last = dates.at(-1);
+	if (!last) return false;
+	const yearAgo = new Date();
+	yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+	return last < yearAgo.toISOString().slice(0, 10);
 }
